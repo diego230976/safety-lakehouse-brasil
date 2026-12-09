@@ -1,0 +1,73 @@
+
+# ==========================================
+# SAFETY LAKEHOUSE BRASIL
+# Git Ignore - Version 1.0
+# ==========================================
+
+# Databricks local configuration
+.databricks/
+.databrickscfg
+.databricks.env
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+secrets/
+credentials/
+credentials.json
+*.pem
+*.key
+*.p12
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python build artifacts
+build/
+dist/
+*.egg-info/
+
+# VS Code
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw and local data
+data/
+landing/
+downloads/
+checkpoints/
+local_data/
+*.csv
+*.parquet
+*.zip
+*.xlsx
+*.db
+*.duckdb
+
+# Logs and temporary files
+logs/
+*.log
+tmp/
+temp/
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Private reference materials
+references/private/
