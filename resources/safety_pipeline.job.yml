@@ -1,0 +1,116 @@
+resources:
+  jobs:
+    ibge_mvp:
+      name: safety-lakehouse-ibge_mvp
+      max_concurrent_runs: 1
+      parameters:
+      - name: slice_id
+        default: br
+      - name: snapshot
+        default: '2026-12-10'
+      tasks:
+      - task_key: setup
+        notebook_task:
+          notebook_path: ../src/00_setup.py
+          base_parameters:
+            catalog: ${var.catalog}
+      - task_key: extract
+        notebook_task:
+          notebook_path: ../src/01_extract.py
+          base_parameters:
+            catalog: ${var.catalog}
+            source: ibge_municipios
+            slice_id: '{{job.parameters.slice_id}}'
+            snapshot: '{{job.parameters.snapshot}}'
+            config_root: ${workspace.file_path}/config
+            run_id: '{{job.run_id}}'
+        depends_on:
+        - task_key: setup
+      - task_key: bronze
+        notebook_task:
+          notebook_path: ../src/02_bronze.py
+          base_parameters:
+            catalog: ${var.catalog}
+            source: ibge_municipios
+            slice_id: '{{job.parameters.slice_id}}'
+            snapshot: '{{job.parameters.snapshot}}'
+            config_root: ${workspace.file_path}/config
+        depends_on:
+        - task_key: extract
+      - task_key: silver
+        notebook_task:
+          notebook_path: ../src/03_silver.py
+          base_parameters:
+            catalog: ${var.catalog}
+            source: ibge_municipios
+            slice_id: '{{job.parameters.slice_id}}'
+            snapshot: '{{job.parameters.snapshot}}'
+        depends_on:
+        - task_key: bronze
+      - task_key: gold
+        notebook_task:
+          notebook_path: ../src/04_gold.py
+          base_parameters:
+            catalog: ${var.catalog}
+            source: ibge_municipios
+            slice_id: '{{job.parameters.slice_id}}'
+            snapshot: '{{job.parameters.snapshot}}'
+        depends_on:
+        - task_key: silver
+    cat_piloto:
+      name: safety-lakehouse-cat_piloto
+      max_concurrent_runs: 1
+      parameters:
+      - name: slice_id
+        default: 2024-01
+      - name: snapshot
+        default: '2026-12-10'
+      tasks:
+      - task_key: setup
+        notebook_task:
+          notebook_path: ../src/00_setup.py
+          base_parameters:
+            catalog: ${var.catalog}
+      - task_key: extract
+        notebook_task:
+          notebook_path: ../src/01_extract.py
+          base_parameters:
+            catalog: ${var.catalog}
+            source: cat
+            slice_id: '{{job.parameters.slice_id}}'
+            snapshot: '{{job.parameters.snapshot}}'
+            config_root: ${workspace.file_path}/config
+            run_id: '{{job.run_id}}'
+        depends_on:
+        - task_key: setup
+      - task_key: bronze
+        notebook_task:
+          notebook_path: ../src/02_bronze.py
+          base_parameters:
+            catalog: ${var.catalog}
+            source: cat
+            slice_id: '{{job.parameters.slice_id}}'
+            snapshot: '{{job.parameters.snapshot}}'
+            config_root: ${workspace.file_path}/config
+        depends_on:
+        - task_key: extract
+      - task_key: silver
+        notebook_task:
+          notebook_path: ../src/03_silver.py
+          base_parameters:
+            catalog: ${var.catalog}
+            source: cat
+            slice_id: '{{job.parameters.slice_id}}'
+            snapshot: '{{job.parameters.snapshot}}'
+        depends_on:
+        - task_key: bronze
+      - task_key: gold
+        notebook_task:
+          notebook_path: ../src/04_gold.py
+          base_parameters:
+            catalog: ${var.catalog}
+            source: cat
+            slice_id: '{{job.parameters.slice_id}}'
+            snapshot: '{{job.parameters.snapshot}}'
+        depends_on:
+        - task_key: silver

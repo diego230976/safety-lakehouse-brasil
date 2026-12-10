@@ -1,0 +1,33 @@
+
+# ==================================================
+# SAFETY LAKEHOUSE BRASIL
+# Databricks Declarative Automation Bundle
+# Versao: 0.1.2
+# ==================================================
+
+bundle:
+  name: safety-lakehouse-brasil
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catalogo principal do Safety Lakehouse
+    default: sst
+
+  year_start:
+    description: Ano inicial do projeto
+    default: "2024"
+
+  year_end:
+    description: Ano final do projeto
+    default: "2026"
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}

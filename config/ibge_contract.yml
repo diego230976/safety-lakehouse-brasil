@@ -1,0 +1,22 @@
+contract_version: '0.1.0'
+status: draft
+source: ibge_municipios
+grain: municipio por fatia
+key: municipio_id
+key_pattern: '^[0-9]{7}$'
+version: snapshot_version
+version_policy: data logica imutavel da captura, nao data de atualizacao da API
+slices: [br, uf]
+bronze: payload JSON por municipio e metadados
+silver:
+  columns:
+    municipio_id: string
+    municipio_nome: string
+    uf_id: string
+    uf_sigla: string
+    regiao_id: string
+    regiao_nome: string
+    content_hash: string
+    snapshot_version: string
+  quality_action: fail_on_invalid_key_or_geography
+  merge_condition: incoming.snapshot_version > target.snapshot_version
