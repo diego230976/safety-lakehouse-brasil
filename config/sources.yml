@@ -1,0 +1,127 @@
+# ==================================================
+# SAFETY LAKEHOUSE BRASIL
+# SOURCE CONFIGURATION
+# ==================================================
+
+config_version: "0.1.0"
+status: draft
+project: safety-lakehouse-brasil
+
+scope:
+  country: BR
+  year_start: 2024
+  year_end: 2026
+
+http_defaults:
+  connect_timeout_seconds: 15
+  read_timeout_seconds: 90
+  max_attempts: 3
+  retry_backoff_seconds: 2
+  retry_status_codes: [429, 500, 502, 503, 504]
+  verify_tls: true
+  user_agent: SafetyLakehouse/0.1.0
+
+storage:
+  catalog: sst
+  schema: landing
+  raw_volume: raw_files
+  prepared_volume: prepared_files
+  preserve_original: true
+  checksum_algorithm: sha256
+
+sources:
+  cat:
+    enabled: true
+    system: INSS
+    description: Comunicações de Acidente de Trabalho
+    access_type: ckan_catalog_and_file_download
+    base_url: https://dadosabertos.inss.gov.br/api/3/action
+    discovery:
+      endpoint: package_show
+      params:
+        id: e6219d53-5478-4143-bcb9-a922ee622eca
+      resources_path: result.resources
+      resource_id_field: id
+      resource_name_field: name
+      resource_url_field: url
+      resource_selection: monthly_cat_within_scope
+      missing_competency_policy: record_as_unavailable
+      duplicate_competency_policy: review_before_selection
+    download:
+      format: zip
+      ingestion_member_format: csv
+      original_encoding: cp1252
+      delimiter: ";"
+      max_download_bytes: 104857600
+      max_uncompressed_bytes: 314572800
+      max_csv_bytes: 104857600
+    observed_publication_frequency: monthly
+    raw_subdirectory: inss/cat
+    prepared_subdirectory: inss/cat
+    bronze_table: cat_raw
+    contract: cat
+    discovery_baseline:
+      reference_date: "2026-12-09"
+      files_identified: 34
+      published_rows: 1939739
+      first_competency: "2024-01"
+      last_competency: "2026-10"
+      datastore_validated: false
+
+  ibge_estados:
+    enabled: true
+    system: IBGE
+    description: Unidades federativas e regiões
+    access_type: rest_json
+    url: https://servicodados.ibge.gov.br/api/v1/localidades/estados
+    response:
+      format: json
+      root_type: array
+      expected_key: id
+    raw_subdirectory: ibge/estados
+    prepared_subdirectory: ibge/estados
+    bronze_table: ibge_estados_raw
+    refresh_strategy: snapshot
+    discovery_baseline:
+      reference_date: "2026-12-08"
+      records_observed: 27
+
+  ibge_municipios:
+    enabled: true
+    system: IBGE
+    description: Municípios e hierarquia territorial
+    access_type: rest_json
+    url: https://servicodados.ibge.gov.br/api/v1/localidades/municipios
+    response:
+      format: json
+      root_type: array
+      expected_key: id
+    raw_subdirectory: ibge/municipios
+    prepared_subdirectory: ibge/municipios
+    bronze_table: ibge_municipios_raw
+    refresh_strategy: snapshot
+    discovery_baseline:
+      reference_date: "2026-12-08"
+      records_observed: 5571
+
+  ibge_cnae:
+    enabled: true
+    system: IBGE
+    description: Subclasses CNAE e hierarquia econômica
+    access_type: rest_json
+    url: https://servicodados.ibge.gov.br/api/v2/cnae/subclasses
+    response:
+      format: json
+      root_type: array
+      expected_key: id
+    raw_subdirectory: ibge/cnae
+    prepared_subdirectory: ibge/cnae
+    bronze_table: ibge_cnae_raw
+    refresh_strategy: snapshot
+    discovery_baseline:
+      reference_date: "2026-12-08"
+      records_observed: 1332
+
+# Contagens de discovery são referências históricas, não limites fixos.
+# A seleção de recursos, retries, limites, versionamento e gravação
+# serão implementados pelos notebooks; este YAML não executa ações.

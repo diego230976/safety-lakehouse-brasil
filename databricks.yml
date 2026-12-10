@@ -2,11 +2,14 @@
 # ==================================================
 # SAFETY LAKEHOUSE BRASIL
 # Databricks Declarative Automation Bundle
-# Versao: 0.1.1
+# Versao: 0.1.2
 # ==================================================
 
 bundle:
   name: safety-lakehouse-brasil
+
+include:
+  - resources/*.yml
 
 variables:
   catalog:

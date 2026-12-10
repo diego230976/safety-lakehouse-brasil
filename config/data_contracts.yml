@@ -1,0 +1,218 @@
+# ==================================================
+# SAFETY LAKEHOUSE BRASIL
+# DATA CONTRACTS - CAT
+# ==================================================
+
+contract_version: "0.1.0"
+status: draft
+project: safety-lakehouse-brasil
+
+contracts:
+  cat:
+    source:
+      system: INSS
+      dataset: CAT
+      protocol: HTTPS
+      catalog_type: CKAN
+      package_id: e6219d53-5478-4143-bcb9-a922ee622eca
+
+    scope:
+      country: BR
+      year_start: 2024
+      year_end: 2026
+
+    grain:
+      description: Uma linha publicada no arquivo CAT
+      business_key: null
+      business_uniqueness_confirmed: false
+
+    file:
+      archive_format: zip
+      ingestion_format: csv
+      encoding: cp1252
+      delimiter: ";"
+      header: true
+      expected_columns: 27
+      preserve_original: true
+      checksum_algorithm: sha256
+
+    bronze:
+      catalog: sst
+      schema: bronze
+      table: cat_raw
+      default_data_type: string
+      preserve_all_records: true
+      column_mapping: positional
+      schema_drift_action: quarantine_file
+
+      columns:
+        - agente_causador
+        - data_acidente_01
+        - cbo_codigo
+        - cbo_descricao
+        - cid10_codigo
+        - cid10_descricao
+        - cnae_codigo
+        - cnae_descricao
+        - emitente_cat
+        - especie_beneficio
+        - filiacao_segurado
+        - indicador_obito
+        - municipio_empregador
+        - natureza_lesao
+        - origem_cadastramento
+        - parte_corpo_atingida
+        - sexo
+        - tipo_acidente
+        - uf_acidente
+        - uf_empregador
+        - data_afastamento
+        - data_despacho_beneficio
+        - data_acidente_02
+        - data_nascimento
+        - data_emissao_cat
+        - tipo_empregador
+        - cnpj_cei_empregador
+
+      audit_columns:
+        - _source_system
+        - _resource_id
+        - _source_file
+        - _file_sha256
+        - _source_row_number
+        - _competencia_arquivo
+        - _ingested_at
+        - _pipeline_run_id
+        - _schema_version
+        - _record_id
+        - _record_hash
+
+    identity:
+      technical_key:
+        algorithm: sha256
+        components:
+          - _resource_id
+          - _file_sha256
+          - _source_row_number
+
+      row_number_base: 1
+
+      content_hash:
+        algorithm: sha256
+        scope: original_27_fields
+
+      preserve_identical_source_records: true
+
+      publication_versions:
+        preserve_history: true
+        reconcile_before_activation: true
+        count_only_active_versions: true
+
+    silver:
+      catalog: sst
+      schema: silver
+      table: cat
+
+      date_format: "dd/MM/yyyy"
+
+      date_columns:
+        - data_acidente_01
+        - data_acidente_02
+        - data_afastamento
+        - data_despacho_beneficio
+        - data_nascimento
+        - data_emissao_cat
+
+      invalid_date_policy:
+        converted_value: null
+        preserve_raw_value: true
+        register_quality_issue: true
+
+      code_columns:
+        cbo_codigo:
+          type: string
+          observed_pattern: '^[0-9]{6}$'
+
+        cnae_codigo:
+          type: string
+          observed_pattern: '^[0-9]{4}$'
+
+        cid10_codigo:
+          type: string
+          observed_pattern: '^[A-Z][0-9]{2,3}$'
+          nullable: true
+
+        cnpj_cei_empregador:
+          type: string
+          observed_pattern: '^[0-9]{14}$'
+          restricted: true
+
+      domains:
+        tipo_acidente:
+          observed_values:
+            - Típico
+            - Trajeto
+            - Doença
+
+        indicador_obito:
+          type: boolean
+          mapping:
+            "Sim": true
+            "Não": false
+
+        sexo:
+          observed_values:
+            - Masculino
+            - Feminino
+            - Indeterminado
+            - Não Informado
+
+      unknown_domain_policy: preserve_and_flag
+
+      candidate_missing_markers:
+        - ""
+        - Ignorado
+        - Não Informado
+        - "{ñ class}"
+
+      missing_marker_policy: field_specific
+
+    integration:
+      cnae:
+        source_key: cnae_codigo
+        target_dimension: dim_cnae
+        target_level: classe
+        match_strategy: validated_four_digit_prefix
+        join_type: left
+        cardinality: many_to_one
+        validation_status: pending
+
+      municipio:
+        source_key: municipio_empregador
+        target_dimension: dim_municipio
+        match_strategy: validated_six_digit_prefix
+        join_type: left
+        cardinality: many_to_one
+        validation_status: pending
+
+    temporal_references:
+      occurrence: data_acidente
+      notification: data_emissao_cat
+      source_batch: _competencia_arquivo
+      ingestion: _ingested_at
+
+    quality:
+      schema_validation: required
+      column_count_validation: required
+      checksum_validation: required
+      duplicate_date_validation: required
+      cross_file_overlap_validation: required
+      join_cardinality_validation: required
+      idempotency_validation: required
+
+    governance:
+      raw_data_in_public_repository: false
+      individual_health_data_publication: false
+      employer_identifier_publication: false
+      birth_date_publication: false
+      public_output: aggregated_or_synthetic
